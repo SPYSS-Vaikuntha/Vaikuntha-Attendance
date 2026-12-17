@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shree Vaikuntha Narayana Shaake - Attendance</title>
+<style>
+:root{--t:#0f4c4a;--m:#f2a900;--bg:#f7faf9;--ink:#10201f}
+body{margin:0;font:18px system-ui,sans-serif;background:var(--bg);color:var(--ink);text-align:center}
+header{background:var(--t);color:#fff;padding:12px;border-bottom:6px solid var(--m)}
+h1{font-size:1.15rem;margin:0}main{max-width:520px;margin:auto;padding:12px}
+input,select,button{font:inherit;padding:12px;border-radius:8px;border:1px solid #789;margin:4px;box-sizing:border-box}
+button{background:var(--t);color:#fff;border:0}
+video{width:100%;max-height:48vh;background:#000;border-radius:12px;transform:scaleX(-1)}
+#total{font-size:2rem;background:var(--m);color:var(--ink);width:100%}
+#msg{font-size:1.6rem;font-weight:700;min-height:2.4em}
+li{display:flex;justify-content:space-between;align-items:center;text-align:left;border-bottom:1px solid #cdd;padding:4px}
+ul{padding:0}[hidden]{display:none!important}
+</style></head><body>
+<header><h1>Shree Vaikuntha Narayana Shaake</h1></header>
+<main>
+<section id="login">
+ <p><input id="who" placeholder="Your name" autocomplete="off"><input id="pin" type="password" inputmode="numeric" placeholder="PIN"></p>
+ <button id="start">Start attendance</button>
+</section>
+<section id="app" hidden>
+ <button id="total">Present today: 0</button>
+ <video id="cam" autoplay muted playsinline></video>
+ <div id="msg" aria-live="polite"></div><div id="net"></div>
+ <button id="bReg">New here? Register</button>
+ <button id="bList">Tap your name</button>
+ <button id="bShare">Share today's attendance</button>
+ <button id="bStaff" hidden>Manage teachers</button>
+ <div id="panel"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.js"></script>
+<script>
+const API='https://script.google.com/macros/s/AKfycbxGyMq_8irQQZB_IMHwuuyZ8dp7Ukg9hDeUx84REtoj2HmTanBDKSdu-7sz_y1B1VTr8A/exec';
+const $=id=>document.getElementById(id);
+let auth,role,people=[],today=[],queue=[],busy=false,paused=false,last='',hold=0;
+try{queue=JSON.parse(localStorage.getItem('q')||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem('q',JSON.stringify(queue))}catch(e){}};
+const day=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+async function api(action,data={}){
+ const r=await fetch(API,{method:'POST',body:JSON.stringify({...auth,...data,action})});
+ const j=await r.json(); if(j.error)throw new Error(j.error); return j;
+}
+function el(tag,text,fn){const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;return e}
+function say(t){$('msg').textContent=t}
+function beep(){try{const a=beep.a||(beep.a=new AudioContext()),o=a.createOscillator();o.connect(a.destination);o.start();o.stop(a.currentTime+.15)}catch(e){}}
+function present(){
+ const m=new Map(today.map(x=>[x.id,x.name]));
+ queue.filter(q=>q.date===day()).forEach(q=>m.set(q.id,q.name));
+ return m;
+}
+function draw(){
+ $('total').textContent='Present today: '+present().size;
+ $('net').textContent=queue.length?queue.length+' waiting to upload':'';
+}
+async function sync(){
+ if(busy)return; busy=true;
+ try{
+  while(queue.length){await api('mark',queue[0]);queue.shift();save()}
+  const s=await api('state');people=s.people;today=s.today;role=s.role;
+ }catch(e){}
+ busy=false;draw();
+}
+function mark(p,method){
+ beep();
+ if(present().has(p.id))return say('Already marked: '+p.name);
+ queue.push({id:p.id,name:p.name,method,date:day(),time:new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata'})});
+ save();say('✓ '+p.name);draw();sync();
+}
+const detect=()=>faceapi.detectSingleFace($('cam'),new faceapi.TinyFaceDetectorOptions({inputSize:416})).withFaceLandmarks().withFaceDescriptor();
+function match(d){
+ let best,bd=.5;
+ people.forEach(p=>{if(p.face){const x=faceapi.euclideanDistance(d,p.face);if(x<bd){bd=x;best=p}}});
+ return best;
+}
+async function scan(){
+ try{
+  if(!paused){
+   const r=await detect();
+   const p=r&&match(r.descriptor);
+   if(p){hold=last===p.id?hold+1:1;last=p.id;if(hold===2)mark(p,'face')}
+   else{last='';if(r)say('Not recognised. Try again or tap your name')}
+  }
+ }catch(e){}
+ setTimeout(scan,500);
+}
+function panel(...nodes){paused=nodes.length>0;$('panel').replaceChildren(...nodes);if(nodes.length)$('panel').append(el('button','Close',()=>panel()))}
+const staffOnly=()=>prompt('Teacher: enter your PIN')===auth.pin;
+function list(){
+ const ul=el('ul',''),search=el('input','');search.placeholder='Search name';
+ const show=()=>ul.replaceChildren(...people.filter(p=>p.name.toLowerCase().includes(search.value.toLowerCase())).map(p=>{
+  const li=el('li','');
+  li.append(el('span',p.name+(present().has(p.id)?' ✓':'')),el('button','Present',()=>{mark(p,'tap');panel()}),
+   el('button','Edit',async()=>{
+    if(!staffOnly())return;
+    const n=prompt('New name. Type DELETE to remove this person',p.name);
+    if(!n)return;
+    try{await api('edit',{id:p.id,newName:n});await sync();show()}catch(e){alert(e.message)}
+   }));
+  return li;}));
+ search.oninput=show;show();panel(search,ul);
+}
+function register(){
+ const n=el('input',''),c=el('input',''),l=el('label',' I agree to my face being saved (parent agrees for a child)');
+ n.placeholder='Full name';c.type='checkbox';l.prepend(c);
+ const go=async face=>{
+  if(!n.value.trim())return alert('Enter your name');
+  try{
+   let f=null;
+   if(face){if(!c.checked)return alert('Tick the box first');const r=await detect();if(!r)return alert('Face not seen. Look at the camera');f=Array.from(r.descriptor)}
+   const j=await api('register',{name:n.value,face:f});
+   people.push(j.person);panel();mark(j.person,'new');
+  }catch(e){alert(e.message)}
+ };
+ panel(n,l,el('button','Save with face',()=>go(true)),el('button','Save name only',()=>go(false)));
+}
+async function staff(){
+ if(!staffOnly())return;
+ try{
+  const j=await api('staff'),n=el('input',''),p=el('input',''),r=el('select','');
+  n.placeholder='Name';p.placeholder='6-digit PIN';p.inputMode='numeric';
+  ['teacher',...(role==='admin'?['senior']:[])].forEach(x=>r.append(el('option',x)));
+  const ul=el('ul','');
+  j.staff.forEach(s=>{const li=el('li',s.name+' ('+s.role+')');
+   if(s.role==='teacher'||(role==='admin'&&s.role==='senior'))li.append(el('button','Delete',async()=>{if(confirm('Delete '+s.name+'?')){await api('delStaff',{name:s.name});panel()}}));
+   ul.append(li)});
+  panel(ul,n,p,r,el('button','Add',async()=>{try{await api('addStaff',{name:n.value,newPin:p.value,role:r.value});panel()}catch(e){alert(e.message)}}));
+ }catch(e){alert(e.message)}
+}
+$('total').onclick=()=>{const u=el('ul','');present().forEach(n=>u.append(el('li',n)));panel(u)};
+$('bList').onclick=list;$('bReg').onclick=register;$('bStaff').onclick=staff;
+$('bShare').onclick=async()=>{
+ await sync();const n=[...present().values()];
+ const t=`Shree Vaikuntha Narayana Shaake\nAttendance ${day()}\nTotal: ${n.length}\n\n`+n.map((x,i)=>i+1+'. '+x).join('\n');
+ window.open('https://wa.me/?text='+encodeURIComponent(t));
+};
+$('start').onclick=async()=>{
+ auth={who:$('who').value.trim(),pin:$('pin').value.trim()};
+ $('start').disabled=true;$('start').textContent='Loading…';
+ try{
+  const s=await api('state');people=s.people;today=s.today;role=s.role;
+  const M='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/model/';
+  await Promise.all(['tinyFaceDetector','faceLandmark68Net','faceRecognitionNet'].map(k=>faceapi.nets[k].loadFromUri(M)));
+  $('cam').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});
+  $('login').hidden=true;$('app').hidden=false;$('bStaff').hidden=role==='teacher';
+  const awake=async()=>{try{await navigator.wakeLock.request('screen')}catch(e){}};
+  awake();document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
+  draw();sync();scan();setInterval(sync,20000);
+ }catch(e){alert(e.message);$('start').disabled=false;$('start').textContent='Start attendance'}
+};
+</script></body></html>
