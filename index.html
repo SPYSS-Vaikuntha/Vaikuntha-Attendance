@@ -102,7 +102,7 @@ function list(){
     if(!staffOnly())return;
     const n=prompt('New name. Type DELETE to remove this person',p.name);
     if(!n)return;
-    try{await api('edit',{id:p.id,newName:n});await sync();show()}catch(e){alert(e.message)}
+    try{await api('edit',{id:p.id,newName:n});if(n.trim()==='DELETE'){people=people.filter(x=>x.id!==p.id);last=''}else p.name=n.trim();show();sync()}catch(e){alert(e.message)}
    }));
   return li;}));
  search.oninput=show;show();panel(search,ul);
