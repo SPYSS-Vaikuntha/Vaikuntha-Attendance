@@ -81,6 +81,7 @@ async function scan(){
  const st=t=>$('st').textContent=t;
  try{
   if(paused)st('Scanning paused. Tap Close');
+  else if($('cam').readyState<3)st('Waiting for the camera…');
   else{
    const r=await detect(),p=r&&match(r.descriptor);
    st(!r?'Looking for a face…':p?'Face recognised: '+p.name:'Face seen, not recognised');
