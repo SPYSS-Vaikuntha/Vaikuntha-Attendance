@@ -24,7 +24,7 @@ ul{padding:0}[hidden]{display:none!important}
 <section id="app" hidden>
  <button id="total">Present today: 0</button>
  <video id="cam" autoplay muted playsinline></video>
- <div id="msg" aria-live="polite"></div><div id="net"></div>
+ <div id="msg" aria-live="polite"></div><div id="st">Starting the face check…</div><div id="net"></div>
  <button id="bReg">New here? Register</button>
  <button id="bList">Tap your name</button>
  <button id="bShare">Share today's attendance</button>
@@ -78,14 +78,16 @@ function match(d){
  return best;
 }
 async function scan(){
+ const st=t=>$('st').textContent=t;
  try{
-  if(!paused){
-   const r=await detect();
-   const p=r&&match(r.descriptor);
+  if(paused)st('Scanning paused. Tap Close');
+  else{
+   const r=await detect(),p=r&&match(r.descriptor);
+   st(!r?'Looking for a face…':p?'Face recognised: '+p.name:'Face seen, not recognised');
    if(p){hold=last===p.id?hold+1:1;last=p.id;if(hold===2)mark(p,'face')}
-   else{last='';if(r)say('Not recognised. Try again or tap your name')}
+   else last='';
   }
- }catch(e){}
+ }catch(e){st('Scan error: '+e.message)}
  setTimeout(scan,500);
 }
 function panel(...nodes){paused=nodes.length>0;$('panel').replaceChildren(...nodes);if(nodes.length)$('panel').append(el('button','Close',()=>panel()))}
