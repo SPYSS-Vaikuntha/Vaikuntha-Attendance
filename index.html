@@ -28,6 +28,7 @@ ul{padding:0}[hidden]{display:none!important}
  <button id="bReg">New here? Register</button>
  <button id="bList">Tap your name</button>
  <button id="bShare">Share today's attendance</button>
+ <button id="bPin">Change my PIN</button>
  <button id="bStaff" hidden>Manage teachers</button>
  <div id="panel"></div>
 </section>
@@ -132,6 +133,15 @@ async function staff(){
 }
 $('total').onclick=()=>{const u=el('ul','');present().forEach(n=>u.append(el('li',n)));panel(u)};
 $('bList').onclick=list;$('bReg').onclick=register;$('bStaff').onclick=staff;
+$('bPin').onclick=()=>{
+ const f=t=>{const i=el('input','');i.type='password';i.inputMode='numeric';i.placeholder=t;return i};
+ const o=f('Old PIN'),n=f('New 6-digit PIN'),c=f('New PIN again');
+ panel(o,n,c,el('button','Save PIN',async()=>{
+  if(o.value!==auth.pin)return alert('Old PIN is wrong');
+  if(!/^\d{6}$/.test(n.value)||n.value!==c.value)return alert('Enter the same 6 digits in both new PIN boxes');
+  try{await api('changePin',{newPin:n.value});auth.pin=n.value;panel();alert('PIN changed')}catch(e){alert(e.message)}
+ }));
+};
 $('bShare').onclick=async()=>{
  await sync();const n=[...present().values()];
  const t=`Shree Vaikuntha Narayana Shaake\nAttendance ${day()}\nTotal: ${n.length}\n\n`+n.map((x,i)=>i+1+'. '+x).join('\n');
