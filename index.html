@@ -51,7 +51,10 @@ async function api(action,data={}){
 }
 function el(tag,text,fn){const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;return e}
 function say(t){$('msg').textContent=t}
-function beep(){try{const a=beep.a||(beep.a=new AudioContext()),o=a.createOscillator();o.connect(a.destination);o.start();o.stop(a.currentTime+.15)}catch(e){}}
+function beep(){try{const a=beep.a||(beep.a=new AudioContext());a.resume();
+ [[880,0],[1175,.18]].forEach(([f,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f;
+  g.gain.setValueAtTime(1,a.currentTime+d);g.gain.linearRampToValueAtTime(0,a.currentTime+d+.22);
+  o.connect(g);g.connect(a.destination);o.start(a.currentTime+d);o.stop(a.currentTime+d+.25)})}catch(e){}}
 function present(){
  const m=new Map(today.map(x=>[x.id,x.name]));
  queue.filter(q=>q.date===day()).forEach(q=>m.set(q.id,q.name));
