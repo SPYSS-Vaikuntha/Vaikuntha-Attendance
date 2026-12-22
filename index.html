@@ -39,7 +39,7 @@ ul{padding:0}[hidden]{display:none!important}
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.js"></script>
 <script>
-const API='PASTE_YOUR_APPS_SCRIPT_URL_HERE';
+const API='https://script.google.com/macros/s/AKfycbxGyMq_8irQQZB_IMHwuuyZ8dp7Ukg9hDeUx84REtoj2HmTanBDKSdu-7sz_y1B1VTr8A/exec';
 const $=id=>document.getElementById(id);
 let auth,role,people=[],today=[],queue=[],busy=false,paused=false,last='',hold=0;
 try{queue=JSON.parse(localStorage.getItem('q')||'[]')}catch(e){}
