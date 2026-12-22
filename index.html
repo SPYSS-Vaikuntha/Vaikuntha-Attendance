@@ -39,7 +39,7 @@ ul{padding:0}[hidden]{display:none!important}
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.js"></script>
 <script>
-const API='https://script.google.com/macros/s/AKfycbxGyMq_8irQQZB_IMHwuuyZ8dp7Ukg9hDeUx84REtoj2HmTanBDKSdu-7sz_y1B1VTr8A/exec';
+const API='PASTE_YOUR_APPS_SCRIPT_URL_HERE';
 const $=id=>document.getElementById(id);
 let auth,role,people=[],today=[],queue=[],busy=false,paused=false,last='',hold=0;
 try{queue=JSON.parse(localStorage.getItem('q')||'[]')}catch(e){}
@@ -152,10 +152,12 @@ $('bPin').onclick=()=>{
   try{await api('changePin',{newPin:n.value});auth.pin=n.value;panel();alert('PIN changed')}catch(e){alert(e.message)}
  }));
 };
-$('bShare').onclick=async()=>{
- await sync();const n=[...present().values()];
+$('bShare').onclick=()=>{
+ const n=[...present().values()];
  const t=`Shree Vaikuntha Narayana Shaake\nAttendance ${day()}\nTotal: ${n.length}\n\n`+n.map((x,i)=>i+1+'. '+x).join('\n');
- window.open('https://wa.me/?text='+encodeURIComponent(t));
+ if(navigator.share){navigator.share({text:t}).catch(()=>{});return}
+ try{navigator.clipboard.writeText(t)}catch(e){}
+ location.href='https://wa.me/?text='+encodeURIComponent(t);
 };
 $('start').onclick=async()=>{
  auth={who:$('who').value.trim(),pin:$('pin').value.trim()};
