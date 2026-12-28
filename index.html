@@ -155,7 +155,7 @@ $('bPin').onclick=()=>{
 $('bShare').onclick=()=>{
  const tm=new Map(today.map(x=>[x.id,x.time]));queue.forEach(q=>tm.set(q.id,q.time));
  const n=[...present()].map(([id,name])=>({name,time:String(tm.get(id)||'').slice(0,5)})).sort((x,y)=>x.time<y.time?-1:x.time>y.time?1:0);
- const t=`Shree Vaikuntha Narayana Shaake\nAttendance ${day()}\nTotal: ${n.length}\n\n`+n.map((x,i)=>(i+1)+'. '+(x.time?x.time+' - ':'')+x.name).join('\n');
+ const t=`Shree Vaikuntha Narayana Shaake\nAttendance ${day()}\nTotal: ${n.length}\n\n`+n.map((x,i)=>(i+1)+'. '+x.name+(x.time?' - '+x.time:'')).join('\n');
  if(navigator.share){navigator.share({text:t}).catch(()=>{});return}
  try{navigator.clipboard.writeText(t)}catch(e){}
  location.href='https://wa.me/?text='+encodeURIComponent(t);
